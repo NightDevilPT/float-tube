@@ -33,7 +33,16 @@
   // Native PiP is the default (frameless, always matches the video shape).
   // Shift+click on the player button opens the custom window instead.
   let selfExit = false;
-  const exitNative = () => { selfExit = true; return document.exitPictureInPicture(); };
+  // Leaving PiP. If the page is still in PiP two seconds later, Chrome and the page
+  // have got out of step (see the visibilitychange note below): tell the user.
+  const exitNative = () => {
+    if (!document.pictureInPictureElement) return Promise.resolve();
+    selfExit = true;
+    setTimeout(() => {
+      if (document.pictureInPictureElement) toast("Video is stuck in picture-in-picture. Press F5 to reload the page.");
+    }, 2000);
+    return document.exitPictureInPicture();
+  };
   async function toggle(custom = false) {
     const now = Date.now();
     if (now - lastToggle < 400) return; // hotkey can arrive twice
@@ -104,11 +113,18 @@
   document.addEventListener("playing", registerMedia, true); // YouTube re-sets its handlers
   document.addEventListener("yt-navigate-finish", registerMedia);
   // Back on the tab: put the video back on the page and keep it playing.
+  // Chrome closes an automatically opened PiP window ITSELF when you return. If we
+  // also call exitPictureInPicture() at that same instant the two collide: the window
+  // disappears but the page stays "in picture-in-picture" (YouTube shows "Playing in
+  // picture-in-picture", black video, audio only) and nothing can undo it. So we wait
+  // and only step in if Chrome has not closed it.
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState !== "visible") return;
-    if (auto && document.pictureInPictureElement) exitNative().catch(() => {});
-    if (auto && YTPipWindow.isOpen()) YTPipWindow.close(true);
+    if (document.visibilityState !== "visible" || !auto) return;
     auto = false;
+    if (YTPipWindow.isOpen()) YTPipWindow.close(true); // our own window: no collision
+    setTimeout(() => {
+      if (document.visibilityState === "visible" && document.pictureInPictureElement) exitNative().catch(() => {});
+    }, 1500);
   });
   // Closing the native PiP window with its X pauses the video. "Back to tab"
   // (tab visible and focused) and our own exits keep it playing.
