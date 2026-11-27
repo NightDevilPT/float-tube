@@ -1,75 +1,118 @@
 # YouTube Floating PiP
 
-A small Chrome extension that floats a YouTube video in an always-on-top, resizable window, so you can keep watching while you work in VS Code, a file manager or any other app. No frameworks, no build step, no backend, no accounts.
+Float any YouTube video in an always-on-top, resizable window and keep watching while you work in VS Code, a file manager, a browser tab or any other app.
+
+One click or **Alt+P** opens it. Switch to another tab or app and it opens by itself. No frameworks, no build step, no backend, no accounts, no tracking.
+
+> Chrome and Edge (version 116 or newer). YouTube only for now.
 
 ## Features
 
-**Open the floating player (any of these)**
-- A PiP button added to the YouTube player controls
-- The toolbar icon
-- The **Alt+P** hotkey (change it at `chrome://extensions/shortcuts`)
-- **Automatically** when you switch to another tab (and, where Chrome allows it, another app). Coming back to the tab puts the video back on the page and keeps it playing.
+- **One-click floating player**: a PiP button in the YouTube player controls, the toolbar icon, or the **Alt+P** hotkey.
+- **Auto-open when you leave**: switch to another tab (or, where Chrome allows it, another app) and the video floats. Come back and the video returns to the page.
+- **Native PiP by default**: a frameless Chrome window that always matches the video's shape and can be resized from any edge or corner.
+- **Next / previous / skip 10s** inside Chrome's PiP window, wired to YouTube.
+- **Pauses when you close it**: closing the floating window with its X pauses the video; returning to the tab keeps it playing.
+- **Optional custom mini-player** (Shift+click the button) with its own YouTube-style controls, see below.
+- Works on watch pages, live streams and Shorts, and the button comes back after YouTube navigates between videos.
+- A short on-screen message explains when there is no video or when Chrome blocks PiP.
 
-**Two window modes**
-| Mode | How | What you get |
-| --- | --- | --- |
-| **Native PiP** (default) | Click / Alt+P / toolbar | Frameless Chrome window, always the same shape as the video, resizable from any edge or corner. Chrome shows play/pause, next, previous and skip 10s. |
-| **Custom window** | **Shift+click** the player button | Our own controls (below), with a Chrome title bar around it. |
+### Custom mini-player
 
-**Custom window controls**
-- Previous / next video, back / forward **10s** (Shift+click = **30s**), play/pause over the video, YouTube-style
-- Seek bar with a red progress line, current time, chapter name and LIVE badge
-- Mute and volume, playback speed (remembered), **S / M / L** sizes
-- Controls appear only while the mouse is over the window; otherwise you see just the video
-- Window follows the video's aspect ratio when you resize; last size is remembered
-- Click the title to jump back to the YouTube tab
-- Theme tokens follow the shadcn neutral palette and YouTube's light / dark mode
-- Shortcuts: `Space`/`K` play, `←` `→` 5s (Shift = 30s), `J` `L` 10s, `Shift+J` `Shift+L` 30s, `M` mute, `<` `>` speed, `N` next, `P` previous, `1` `2` `3` sizes, `Esc` close
+Shift+click the PiP button for a window with:
 
-**Behavior**
-- Closing the floating window pauses the video. Returning to the tab keeps it playing.
-- The button re-appears after YouTube's in-page navigation.
-- A small toast explains it when there is no video or Chrome blocks PiP.
-- Next uses YouTube's own next button; previous uses the playlist's previous button, or browser Back.
+- Previous / next, back / forward **10s** (hold Shift for **30s**), play / pause over the video
+- A red progress bar, time, current chapter name and a LIVE badge
+- Mute and volume, playback speed (remembered), **S / M / L** window sizes
+- Controls that appear only while the mouse is over the window
+- A window that follows the video's aspect ratio, and remembers its last size
+- Light and dark colors that follow YouTube's theme
 
-## Supported
-
-| Item | Support |
+| Key | Action |
 | --- | --- |
-| Browser | Chrome and Edge 116+ (Document PiP). Native PiP works on older versions. |
-| Site | `youtube.com` only |
-| Pages | Watch pages, live streams and Shorts (Shorts: hotkey and toolbar icon; there is no player button) |
-| Not supported | Firefox, Safari, other video sites, YouTube Music |
+| `Space` / `K` | Play / pause |
+| `←` `→` | Seek 5s (hold Shift for 30s) |
+| `J` / `L` | Back / forward 10s |
+| `Shift+J` / `Shift+L` | Back / forward 30s |
+| `M` | Mute |
+| `<` `>` | Slower / faster |
+| `N` / `P` | Next / previous video |
+| `1` `2` `3` | Small / medium / large window |
+| `Esc` | Close |
 
 ## Install
-1. Open `chrome://extensions` and turn on **Developer mode**.
-2. Click **Load unpacked** and pick this folder.
-3. Reload any open YouTube tabs.
 
-## Good to know (Chrome limits)
-- PiP can only start from a click or key press, except the automatic open, which needs a recent Chrome (about 134+) and may ask you to allow "Automatic picture-in-picture" for youtube.com. Whether it fires when you switch apps (not tabs) is up to Chrome.
-- One PiP window at a time. Chrome sets minimum and maximum window sizes.
-- The YouTube tab must stay open.
-- The custom window's title bar (with "youtube.com") is Chrome's and cannot be hidden. Chrome's "Live Caption" button in the native window is also Chrome's; turn it off at `chrome://settings/accessibility`.
-- Chrome may refuse a script resize without a gesture, so the custom window re-fits to the video shape on your next click or key press.
+The extension isn't on the Chrome Web Store yet. Load it directly:
 
-## Permissions
-`storage` (saves window size and speed), `activeTab`, and `https://www.youtube.com/*`. No network requests are made by the extension.
+1. Download or clone this repository.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and select this folder.
+4. Reload any open YouTube tabs.
 
-## Files
+To change the hotkey, open `chrome://extensions/shortcuts`.
+
+## Usage
+
+| Do this | To get this |
+| --- | --- |
+| Click the PiP button in the player, click the toolbar icon, or press **Alt+P** | Float the video |
+| Do it again | Close the floating video |
+| Switch to another tab or app while a video plays | Auto-open the floating video |
+| Shift+click the PiP button | Open the custom mini-player instead |
+
+## How it works
+
+- A **content script** finds the video on the page, adds the button, and calls the browser's own PiP API: `video.requestPictureInPicture()` for native PiP.
+- The **custom mini-player** uses Chrome's Document Picture-in-Picture API. It shows a muted copy of the video (`captureStream()`) and drives the real video from its controls, so the YouTube page is never changed.
+- **Auto-open** uses the browser's media-session `enterpictureinpicture` action, the only way to open PiP without a click. Next, previous and skip use the same media-session actions.
+- A small **background service worker** turns the toolbar click and Alt+P into a message to the tab.
+- The window size and playback speed are saved with `chrome.storage.local`. Nothing else is stored.
+
+## Privacy and permissions
+
+| Permission | Why |
+| --- | --- |
+| `https://www.youtube.com/*` | Run on YouTube pages |
+| `activeTab` | Toolbar click and hotkey |
+| `storage` | Remember window size and playback speed |
+
+The extension makes **no network requests**, collects no data and has no analytics.
+
+## Known limitations
+
+- PiP can only start from a click or key press, except auto-open, which needs a recent Chrome (about version 134 or newer). Chrome may ask you to allow "Automatic picture-in-picture" for youtube.com, and switching apps (not tabs) may not trigger it.
+- Only one PiP window can be open at a time, and the YouTube tab must stay open.
+- The floating video is its own operating-system window, so Windows lists it separately as "Picture in picture" in Alt+Tab and Task View.
+- The custom mini-player sits inside Chrome's own title bar, and Chrome's "Live Caption" button (if you have Live Caption on) belongs to Chrome. Neither can be removed by an extension.
+- Chrome's native PiP window has Chrome's own controls only. Speed, volume and size buttons exist only in the custom mini-player.
+- Playback can drop a few frames when the video moves in or out of PiP, and YouTube may briefly change quality when you return to the tab. This comes from Chrome and YouTube, not the extension.
+
+## Troubleshooting
+
+- **The button isn't in the player**: reload the YouTube tab after installing or updating the extension.
+- **YouTube says "Playing in picture-in-picture" but nothing is floating**: press F5 on the tab. The extension shows a message if it detects this.
+- **Auto-open doesn't happen**: allow "Automatic picture-in-picture" for youtube.com in the site settings, and make sure the video is playing before you switch.
+- **Stutter or low frame rate**: turn off Energy Saver and turn on hardware acceleration in Chrome's settings. The custom mini-player is heavier than native PiP.
+
+## Project structure
+
 ```text
-manifest.json    MV3 config, hotkey, content scripts
-background.js    toolbar click + hotkey -> tab, "back to tab"
-content.js       finds the video, button, native PiP, auto-open, media keys
-pip-window.js    custom floating window (UI, controls, sizing)
-content.css      player button + toast
-icons/           16, 48, 128 px PNG
+manifest.json    Manifest V3 configuration, hotkey, permissions
+background.js    Toolbar click and Alt+P -> tells the tab to toggle PiP
+content.js       Finds the video, adds the button, native PiP, auto-open, media keys
+pip-window.js    Custom mini-player window
+content.css      Player button and message styling
+icons/           16, 48 and 128 px icons
+PRD.md           Product requirements and scope
 ```
 
-## Manual test checklist
-- [ ] Button, toolbar icon and Alt+P open the floating video
-- [ ] Window stays above other apps; resize from every edge keeps the video shape
-- [ ] Closing the window pauses; switching tabs opens it and returning closes it
-- [ ] Button is still there after clicking another video
-- [ ] Shift+click custom window: skip, next/previous, speed, sizes, hover-only controls
-- [ ] Watch page, Shorts, fullscreen, ad and live stream
+Plain JavaScript only. There is nothing to install and nothing to build.
+
+## Roadmap
+
+- Support for other video sites. This needs the code split into a site-independent engine plus a small adapter per site (for next / previous), and sites with DRM such as Netflix could only use native PiP.
+- Chrome Web Store release.
+
+## Contributing
+
+Issues and pull requests are welcome. Please test on a watch page, a Short and a live stream, and include your Chrome or Edge version when reporting a bug.
